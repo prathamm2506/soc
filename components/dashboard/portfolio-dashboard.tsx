@@ -1,16 +1,16 @@
 'use client'
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import WorkspaceScreens from '@/components/workspace-screens'
+import Link from 'next/link'
+import WorkspaceScreens from '@/components/workspace'
 import {
-  ArrowDownToLine,
   ArrowRight,
   ArrowUpRight,
-  Bell,
   BookOpenCheck,
   Building2,
+  CalendarDays,
+  Check,
   ChevronDown,
-  CircleHelp,
   ClipboardCheck,
   FileBarChart2,
   FileText,
@@ -56,12 +56,12 @@ const navItems = [
 ]
 
 const collections = [
-  { month: 'Jul', billed: 68, collected: 58, label: '31.51' },
-  { month: 'Aug', billed: 73, collected: 64, label: '28.19' },
-  { month: 'Sep', billed: 78, collected: 69, label: '30.13' },
-  { month: 'Oct', billed: 83, collected: 76, label: '35.38' },
-  { month: 'Nov', billed: 88, collected: 81, label: '36.49' },
-  { month: 'Dec', billed: 94, collected: 88, label: '38.42' },
+  { month: 'Jul', billed: 34.2, collected: 31.51, remaining: 2.69 },
+  { month: 'Aug', billed: 33.0, collected: 28.19, remaining: 4.81 },
+  { month: 'Sep', billed: 33.8, collected: 30.13, remaining: 3.67 },
+  { month: 'Oct', billed: 38.2, collected: 35.38, remaining: 2.82 },
+  { month: 'Nov', billed: 39.1, collected: 36.49, remaining: 2.61 },
+  { month: 'Dec', billed: 40.7, collected: 38.42, remaining: 2.28 },
 ]
 
 function Sidebar({ active, onNavigate, open, onClose }: { active: string; onNavigate: (label: string) => void; open: boolean; onClose: () => void }) {
@@ -83,25 +83,43 @@ function Sidebar({ active, onNavigate, open, onClose }: { active: string; onNavi
             </button>
           ))}
         </nav>
-        <div className="sidebar-bottom">
-          <div className="privacy-note"><ShieldCheck size={18} /><div><strong>Your books, protected.</strong><span>All changes are audit-logged.</span></div></div>
-          <button className="help-link"><CircleHelp size={17} /> Help &amp; resources <ArrowUpRight size={14} /></button>
-          <button className="society-switcher"><span className="switcher-icon"><Building2 size={16} /></span><span><strong>All societies</strong><small>Portfolio workspace</small></span><ChevronDown size={15} /></button>
-        </div>
       </aside>
     </>
   )
 }
 
-function Topbar({ query, onQuery, onMenu }: { query: string; onQuery: (value: string) => void; onMenu: () => void }) {
+function Topbar({ query, onQuery, onMenu, financialYear, onFinancialYearChange }: { query: string; onQuery: (value: string) => void; onMenu: () => void; financialYear: string; onFinancialYearChange: (value: string) => void }) {
+  const [fyOpen, setFyOpen] = useState(false)
+  const years = ['2026–27', '2025–26', '2024–25']
+
   return (
     <header className="topbar">
       <button className="mobile-menu icon-button" aria-label="Open navigation" onClick={onMenu}><Menu size={20} /></button>
       <label className="global-search"><Search size={17} /><input aria-label="Search societies, members, vouchers" placeholder="Search societies, members, vouchers..." value={query} onChange={(event) => onQuery(event.target.value)} /><kbd>⌘ K</kbd></label>
       <div className="topbar-actions">
-        <button className="fy-switch">FY 2026–27 <ChevronDown size={14} /></button>
-        <button className="icon-button notification" aria-label="Notifications"><Bell size={18} /><i /></button>
-        <div className="user-menu"><div className="avatar">AM</div><div className="user-copy"><strong>Aarav Mehta</strong><span>Firm administrator</span></div><ChevronDown size={14} /></div>
+        <div className="fy-dropdown">
+          <button type="button" className={`fy-switch ${fyOpen ? 'fy-switch-open' : ''}`} aria-haspopup="listbox" aria-expanded={fyOpen} onClick={() => setFyOpen((open) => !open)}>
+            <span className="fy-icon"><CalendarDays size={15} /></span>
+            <span className="fy-copy"><small>Financial year</small><strong>FY {financialYear}</strong></span>
+            <ChevronDown size={14} className="fy-chevron" />
+          </button>
+          {fyOpen && (
+            <div className="fy-menu" role="listbox" aria-label="Financial year">
+              <div className="fy-menu-label">Select financial year</div>
+              {years.map((year) => (
+                <button key={year} type="button" role="option" aria-selected={financialYear === year} className={`fy-option ${financialYear === year ? 'fy-option-active' : ''}`} onClick={() => { onFinancialYearChange(year); setFyOpen(false) }}>
+                  <span><small>Financial year</small><strong>FY {year}</strong></span>
+                  {financialYear === year && <Check size={15} />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <Link href="/profile" className="user-menu user-menu-link" aria-label="Open Aarav Mehta profile">
+          <div className="avatar">AM</div>
+          <div className="user-copy"><strong>Aarav Mehta</strong><span>Firm administrator</span></div>
+          <ChevronDown size={14} />
+        </Link>
       </div>
     </header>
   )
@@ -114,14 +132,19 @@ function MetricCard({ label, value, note, accent, icon: Icon }: { label: string;
 function CollectionsChart() {
   return (
     <article className="panel chart-panel">
-      <div className="panel-heading"><div><h2>Maintenance collections</h2><p>Billed vs collected · last 6 months</p></div><button className="text-link">View report <ArrowUpRight size={14} /></button></div>
-      <div className="chart-legend"><span><i className="legend-billed" />Billed</span><span><i className="legend-collected" />Collected</span><small>Amounts in ₹ lakh • labels show collections</small></div>
+      <div className="panel-heading"><div><h2>Maintenance collections</h2><p>Billed, collected &amp; remaining · last 6 months</p></div></div>
+      <div className="chart-legend"><span><i className="legend-billed" />Billed</span><span><i className="legend-collected" />Collected</span><span><i className="legend-remaining" />Remaining</span><small>Amounts in ₹ lakh</small></div>
       <div className="chart-area" aria-label="Monthly collections chart">
         <div className="y-axis"><span>40</span><span>30</span><span>20</span><span>10</span><span>0</span></div>
         <div className="chart-grid">
-          {[0, 1, 2, 3].map((line) => <div key={line} className="grid-line" />)}
+          {[0, 1, 2, 3, 4].map((line) => <div key={line} className="grid-line" />)}
           <div className="bar-groups">{collections.map((item) => <div className="bar-group" key={item.month}>
-            <span className="bar-label">{item.label}</span><div className="bar-pair"><div className="bar bar-billed" style={{ height: `${item.billed}%` }} /><div className="bar bar-collected" style={{ height: `${item.collected}%` }} /></div><span className="month-label">{item.month}</span>
+            <div className="bar-pair">
+              <div className="bar bar-billed" style={{ height: `${item.billed / 40 * 100}%` }} title={`Billed: ₹${item.billed} lakh`} />
+              <div className="bar bar-collected" style={{ height: `${item.collected / 40 * 100}%` }} title={`Collected: ₹${item.collected} lakh`} />
+              <div className="bar bar-remaining" style={{ height: `${item.remaining / 40 * 100}%` }} title={`Remaining: ₹${item.remaining} lakh`} />
+            </div>
+            <span className="month-label">{item.month}</span>
           </div>)}</div>
         </div>
       </div>
@@ -151,8 +174,8 @@ export default function PortfolioDashboard() {
   const [active, setActive] = useState('Overview')
   const [query, setQuery] = useState('')
   const [mobileNav, setMobileNav] = useState(false)
-  const [exported, setExported] = useState(false)
   const [notice, setNotice] = useState('')
+  const [financialYear, setFinancialYear] = useState('2026–27')
   const isOverview = active === 'Overview'
   useEffect(() => { window.scrollTo(0, 0) }, [active])
   const breadcrumb = active === 'Society overview' || active === 'Members & units' || active === 'Maintenance' || active === 'Income & expenses' || active === 'Banking' || active === 'Audit workspace' || active === 'Reports' || active === 'Documents' ? 'SOCIETIES  /  GREENWOOD HEIGHTS' : active.toUpperCase()
@@ -160,11 +183,11 @@ export default function PortfolioDashboard() {
   return (
     <div className="app-shell">
       <Sidebar active={active === 'Society overview' || active === 'Create society' ? 'Societies' : active} onNavigate={(label) => { setActive(label); setNotice('') }} open={mobileNav} onClose={() => setMobileNav(false)} />
-      <div className="main-column"><Topbar query={query} onQuery={setQuery} onMenu={() => setMobileNav(true)} /><main className="dashboard-content">
+      <div className="main-column"><Topbar query={query} onQuery={setQuery} onMenu={() => setMobileNav(true)} financialYear={financialYear} onFinancialYearChange={setFinancialYear} /><main className="dashboard-content">
         <div className="breadcrumb"><span>WORKSPACE</span><i>/</i><strong>{breadcrumb}</strong></div>
-        <div className="page-heading"><div><h1>{isOverview ? 'Portfolio overview' : active}</h1><p>{description}</p></div><div className="heading-actions"><span className="sync-status"><i /> As of 08 Dec 2026</span>{(isOverview || active === 'Societies') && <><button className="button-secondary" onClick={() => { setExported(true); window.setTimeout(() => setExported(false), 2500) }}><ArrowDownToLine size={16} />{exported ? 'Summary ready' : isOverview ? 'Export summary' : 'Import societies'}</button><button className="button-primary" onClick={() => { setActive('Create society'); setNotice('') }}><Plus size={17} />Create society</button></>}</div></div>
+        <div className="page-heading"><div><h1>{isOverview ? 'Portfolio overview' : active}</h1><p>{description}</p></div><div className="heading-actions"><span className="sync-status"><i /> As of 08 December 2026</span>{active === 'Societies' ? <><button className="button-secondary"><Plus size={16} /> Import societies</button><button className="button-primary" onClick={() => { setActive('Create society'); setNotice('') }}><Plus size={17} />Create society</button></> : isOverview ? <button className="button-primary" onClick={() => { setActive('Create society'); setNotice('') }}><Plus size={17} />Create society</button> : null}</div></div>
         {notice && <div className="notice-bar" role="status">{notice}<button aria-label="Dismiss message" onClick={() => setNotice('')}><X size={15} /></button></div>}
-        {isOverview ? <><section className="metrics-grid" aria-label="Portfolio summary"><MetricCard label="Societies managed" value="24" note={<><span className="positive">↑ 3</span> added this quarter</>} icon={Building2} /><MetricCard label="Maintenance collected" value="₹38.42L" note={<><span className="positive">92.4%</span> collection rate</>} accent="metric-icon-green" icon={Wallet} /><MetricCard label="Outstanding dues" value="₹3.16L" note={<><span className="overdue">₹1.08L</span> overdue &gt; 30 days</>} accent="metric-icon-amber" icon={ArrowUpRight} /><MetricCard label="Audits in progress" value="08" note={<><span className="positive">3 ready</span> for partner review</>} icon={ClipboardCheck} /></section><section className="overview-grid"><CollectionsChart /><AttentionPanel /></section><PerformanceTable query={query} /><footer className="page-footer"><span>All amounts in INR • FY 01 Apr 2026 – 31 Mar 2027</span><span>Last synced today, 09:42 AM</span></footer></> : <WorkspaceScreens view={active} onAction={setNotice} onNavigate={(screen) => { setActive(screen); setNotice('') }} />}
+        {isOverview ? <><section className="metrics-grid" aria-label="Portfolio summary"><MetricCard label="Societies managed" value="24" note={<><span className="positive">↑ 3</span> added this quarter</>} icon={Building2} /><MetricCard label="Maintenance collected" value="₹38.42L" note={<><span className="positive">92.4%</span> collection rate</>} accent="metric-icon-green" icon={Wallet} /><MetricCard label="Outstanding dues" value="₹3.16L" note={<><span className="overdue">₹1.08L</span> overdue &gt; 30 days</>} accent="metric-icon-amber" icon={ArrowUpRight} /><MetricCard label="Audits in progress" value="08" note={<><span className="positive">3 ready</span> for partner review</>} icon={ClipboardCheck} /></section><section className="overview-grid"><CollectionsChart /><AttentionPanel /></section><PerformanceTable query={query} /><footer className="page-footer"><span>All amounts in INR • FY 01 Apr {financialYear === '2026–27' ? '2026' : financialYear === '2025–26' ? '2025' : '2024'} – 31 Mar {financialYear === '2026–27' ? '2027' : financialYear === '2025–26' ? '2026' : '2025'}</span><span>Last synced today, 09:42 AM</span></footer></> : <WorkspaceScreens view={active} onAction={setNotice} onNavigate={(screen) => { setActive(screen); setNotice('') }} />}
       </main></div>
     </div>
   )

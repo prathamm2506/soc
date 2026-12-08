@@ -1,4 +1,4 @@
-import PortfolioDashboard from '@/components/portfolio-dashboard'
+import PortfolioDashboard from '@/components/dashboard'
 
 export default function Page() {
   return <PortfolioDashboard />
